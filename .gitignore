@@ -1,0 +1,50 @@
+# dependencies
+node_modules
+
+# build output
+.next
+.turbo
+dist
+
+# yarn
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+
+# eslint
+.eslintcache
+
+# docs (exclude generated/working copies)
+doc/
+docs/
+
+# local databases
+*.db
+*.sqlite
+*.sqlite3
+packages/nextjs/dev.db
+
+# contract build artifacts / generated json
+packages/hardhat/artifacts/
+packages/hardhat/cache/
+packages/hardhat/deployments/
+packages/hardhat/typechain-types/
+packages/hardhat/deploy/*.json
+
+# misc
+.DS_Store
+
+# IDE
+.vscode
+.idea
+
+# logs & temp
+*.log
+*.err
+
+.env
+.cursor/*
+.serena/*

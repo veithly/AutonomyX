@@ -1,0 +1,6 @@
+{
+  "installCommand": "YARN_ENABLE_IMMUTABLE_INSTALLS=false node .yarn/releases/yarn-3.2.3.cjs install --ignore-engines",
+  "buildCommand": "node .yarn/releases/yarn-3.2.3.cjs vercel-build",
+  "outputDirectory": ".next",
+  "framework": "nextjs"
+}

@@ -1,0 +1,30 @@
+PRAGMA foreign_keys=OFF;
+DELETE FROM UsageRecord;
+DELETE FROM Invocation;
+DELETE FROM PaymentSession;
+DELETE FROM Rating;
+DELETE FROM AgentStats;
+DELETE FROM AgentPricing;
+DELETE FROM Agent;
+DELETE FROM Membership;
+DELETE FROM ApiKey;
+DELETE FROM Organization;
+DELETE FROM User;
+DELETE FROM BudgetPolicy;
+DELETE FROM WebhookEndpoint;
+DELETE FROM Blocklist;
+DELETE FROM Balance;
+PRAGMA foreign_keys=ON;
+INSERT INTO User (id,email,createdAt) VALUES ('u1','a@example.com',CURRENT_TIMESTAMP);
+INSERT INTO User (id,email,createdAt) VALUES ('u2','b@example.com',CURRENT_TIMESTAMP);
+INSERT INTO Organization (id,name,createdAt) VALUES ('o1','OrgOne',CURRENT_TIMESTAMP);
+INSERT INTO Organization (id,name,createdAt) VALUES ('o2','OrgTwo',CURRENT_TIMESTAMP);
+INSERT INTO Membership (id,orgId,userId,role,createdAt) VALUES ('m1','o1','u1','OWNER',CURRENT_TIMESTAMP);
+INSERT INTO Membership (id,orgId,userId,role,createdAt) VALUES ('m2','o2','u2','OWNER',CURRENT_TIMESTAMP);
+INSERT INTO ApiKey (id,key,userId,orgId,status,createdAt,scopes) VALUES ('k1','ak_user1','u1','o1','ACTIVE',CURRENT_TIMESTAMP,'["invoke","analytics"]');
+INSERT INTO ApiKey (id,key,userId,orgId,status,createdAt,scopes) VALUES ('k2','ak_user2','u2','o2','ACTIVE',CURRENT_TIMESTAMP,'["invoke","analytics"]');
+INSERT INTO Agent (id,orgId,name,description,status,endpointType,endpointUrl,endpointAuthType,endpointAuthConfig,createdAt,updatedAt,category)
+ VALUES ('agent1','o1','EchoAgent','returns payload','ACTIVE','HTTP','http://127.0.0.1:3000/api/mock','NONE',NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,'demo');
+INSERT INTO AgentPricing (id,agentId,chainId,tokenAddress,tokenSymbol,decimals,pricePerCall,freeCalls,tierInfo,createdAt,updatedAt)
+ VALUES ('price1','agent1',31337,'0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0','TT',18,0.1,0,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);
+INSERT INTO AgentStats (agentId,totalCalls,totalRevenue,calls7d,revenue7d,successRate) VALUES ('agent1',0,0,0,0,0);

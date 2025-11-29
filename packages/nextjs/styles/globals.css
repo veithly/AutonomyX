@@ -1,0 +1,326 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* --- AutonomyX pixel design tokens --- */
+:root {
+  --px-black: #000000;
+  --px-dark: #0f0f0f;
+  --px-deep: #111111;
+  --px-mid: #1b1b1b;
+  --px-gray: #333333;
+  --px-soft: #f5f5f5;
+  --px-white: #ffffff;
+  --px-outline: #000000;
+  --px-shadow: 4px 4px 0px #000000;
+  --px-shadow-soft: 3px 3px 0px #111111;
+  --px-radius: 0px; /* SQUARE CORNERS */
+  --px-font: "Inter", system-ui, -apple-system, sans-serif; /* Standard Sans for body */
+  --px-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --px-pixel: var(--font-press-start-2p), cursive; /* Headers use strict 8-bit */
+}
+
+@theme {
+  --shadow-center: 0 0 12px -2px rgb(0 0 0 / 0.05);
+  --animate-pulse-fast: pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* DaisyUI themes (kept for RainbowKit + any daisy classes), aligned to black/white palette */
+@plugin "daisyui" {
+  themes:
+    light,
+    dark --prefersdark;
+}
+
+@plugin "daisyui/theme" {
+  name: "light";
+
+  --color-primary: #000000;
+  --color-primary-content: #ffffff;
+  --color-secondary: #111111;
+  --color-secondary-content: #f5f5f5;
+  --color-accent: #000000;
+  --color-accent-content: #ffffff;
+  --color-neutral: #111111;
+  --color-neutral-content: #f5f5f5;
+  --color-base-100: #ffffff;
+  --color-base-200: #f5f5f5;
+  --color-base-300: #e0e0e0;
+  --color-base-content: #000000;
+  --color-info: #000000;
+  --color-success: #16a34a;
+  --color-warning: #f97316;
+  --color-error: #ef4444;
+
+  --radius-field: 0px;
+  --radius-box: 0px;
+  --tt-tailw: 6px;
+}
+
+@plugin "daisyui/theme" {
+  name: "dark";
+  /* DaisyUI dark theme vars */
+  --color-primary: #ffffff;
+  --color-primary-content: #000000;
+  --color-secondary: #f5f5f5;
+  --color-secondary-content: #000000;
+  --color-accent: #ffffff;
+  --color-accent-content: #000000;
+  --color-neutral: #f5f5f5;
+  --color-neutral-content: #0f0f0f;
+  --color-base-100: #0f0f0f;
+  --color-base-200: #111111;
+  --color-base-300: #1b1b1b;
+  --color-base-content: #f5f5f5;
+  --color-info: #f5f5f5;
+  --color-success: #22c55e;
+  --color-warning: #fb923c;
+  --color-error: #ef4444;
+
+  --radius-field: 0px;
+  --radius-box: 0px;
+  --tt-tailw: 6px;
+}
+
+/* Explicitly override CSS variables for dark mode based on data-theme attribute OR class */
+[data-theme='dark'], .dark {
+  --px-black: #f5f5f5; /* Inverted: Text is white-ish */
+  --px-dark: #f5f5f5;
+  --px-deep: #eeeeee;
+  --px-mid: #e0e0e0;
+  --px-gray: #cccccc;
+  --px-soft: #111111; /* Background is dark */
+  --px-white: #000000; /* Cards are black */
+  --px-outline: #f5f5f5; /* Borders are white */
+  --px-shadow: 4px 4px 0px #f5f5f5; /* Shadows are white */
+  --px-shadow-soft: 3px 3px 0px #cccccc;
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: currentColor;
+    border-radius: 0px !important; /* FORCE SQUARE CORNERS EVERYWHERE */
+  }
+
+  body {
+    min-height: 100vh;
+    background: var(--px-white); /* Use variable so it swaps */
+    /* Pixel art background pattern */
+    background-image:
+        linear-gradient(to right, rgba(0,0,0,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0,0,0,0.05) 1px, transparent 1px);
+    background-size: 20px 20px;
+    color: var(--px-black);
+    font-family: var(--px-font);
+    letter-spacing: 0.01em;
+  }
+
+  /* Dark mode specific body overrides if needed, but variables should handle it */
+  :where([data-theme="dark"], .dark) body {
+    background-image:
+        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 0 0 0.5rem 0;
+    line-height: 1.1;
+    font-weight: 700;
+    /* Removed default pixel font for headings to improve readability */
+  }
+
+  a {
+    text-decoration: none;
+  }
+
+  ::selection {
+    background: #000;
+    color: #fff;
+  }
+}
+
+/* Pixel utility classes */
+.font-pixel {
+    font-family: var(--px-pixel);
+}
+
+.pixel-card {
+  border: 2px solid var(--px-outline);
+  box-shadow: 6px 6px 0px var(--px-outline);
+  border-radius: 0px;
+  background: var(--px-white);
+  position: relative;
+  isolation: isolate;
+  transition: transform 100ms steps(1), box-shadow 100ms steps(1);
+}
+
+.pixel-card:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 4px 4px 0px var(--px-outline);
+}
+
+.pixel-card.dark {
+  background: var(--px-deep);
+  color: var(--px-white);
+  border-color: var(--px-white);
+  box-shadow: 6px 6px 0px var(--px-gray);
+}
+
+.pixel-card.soft {
+  background: var(--px-soft);
+}
+
+.pixel-button {
+  border: 2px solid var(--px-outline);
+  border-radius: 0px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.75rem 1.25rem;
+  transition: all 0.1s steps(1);
+  box-shadow: 4px 4px 0px var(--px-outline);
+  position: relative;
+  overflow: hidden;
+  letter-spacing: 0.05em;
+  /* Removed font-family: var(--px-pixel) to use standard font by default */
+}
+
+.pixel-button.primary {
+  background: var(--px-black);
+  color: var(--px-white);
+}
+
+.pixel-button.secondary {
+  background: var(--px-white);
+  color: var(--px-black);
+}
+
+.pixel-button.ghost {
+  background: transparent;
+  color: var(--px-black);
+  box-shadow: none;
+  border: 2px solid transparent;
+}
+.pixel-button.ghost:hover {
+    border-color: var(--px-outline);
+    box-shadow: 4px 4px 0px var(--px-outline);
+    background: var(--px-white);
+}
+
+.pixel-button:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0px 0px 0px var(--px-outline);
+}
+
+.pixel-button:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px var(--px-outline);
+}
+
+.pixel-input,
+.pixel-textarea,
+.pixel-select {
+  border: 2px solid var(--px-outline);
+  border-radius: 0px;
+  padding: 0.75rem;
+  background: var(--px-white);
+  font-family: var(--px-font);
+  box-shadow: 4px 4px 0px var(--px-outline);
+  transition: all 0.1s steps(1);
+}
+
+.pixel-input:focus,
+.pixel-textarea:focus,
+.pixel-select:focus {
+  outline: none;
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px var(--px-outline);
+}
+
+.pixel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 2px solid var(--px-outline);
+  border-radius: 0px;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.75rem;
+  line-height: 1;
+  font-weight: bold;
+  text-transform: uppercase;
+  box-shadow: 2px 2px 0px var(--px-outline);
+  letter-spacing: 0.05em;
+  background-color: var(--px-white); /* Default background */
+  /* Removed font-family: var(--px-pixel) to use standard font by default */
+}
+
+.pixel-shadow-tight {
+  box-shadow: 2px 2px 0px var(--px-outline);
+}
+
+.grid-hero {
+    background-size: 40px 40px;
+    background-image:
+      linear-gradient(to right, rgba(0, 0, 0, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+}
+
+.section-max {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.glass-panel {
+  background: var(--px-white);
+  border: 2px solid var(--px-outline);
+  box-shadow: 8px 8px 0px var(--px-outline);
+  border-radius: 0px;
+}
+
+.hover-lift {
+  transition: transform 0.1s steps(1), box-shadow 0.1s steps(1);
+}
+
+.hover-lift:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px var(--px-outline);
+}
+
+.code-block {
+  font-family: var(--px-mono);
+  border: 2px solid var(--px-outline);
+  border-radius: 0px;
+  background: var(--px-deep);
+  color: var(--px-white);
+  padding: 1rem;
+  box-shadow: 4px 4px 0px var(--px-outline);
+}
+
+/* Custom Animations */
+@keyframes glitch {
+  0% { transform: translate(0); }
+  20% { transform: translate(-2px, 2px); }
+  40% { transform: translate(-2px, -2px); }
+  60% { transform: translate(2px, 2px); }
+  80% { transform: translate(2px, -2px); }
+  100% { transform: translate(0); }
+}
+
+.animate-glitch:hover {
+  animation: glitch 0.3s cubic-bezier(.25, .46, .45, .94) both infinite;
+}
+
+@keyframes pixel-bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+
+.animate-pixel-bounce {
+    animation: pixel-bounce 2s steps(2) infinite;
+}
