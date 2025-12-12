@@ -6,10 +6,19 @@ import { PaymentRequired } from "~~/components/PaymentRequired";
 import { Stickers } from "~~/components/ui/Stickers";
 import { PixelBadge, PixelButton, PixelCard, PixelDivider, PixelField } from "~~/components/ui/pixel";
 import { createRating, listRatings } from "~~/services/api/ratings";
-import { Rating } from "~~/types/api";
+import { PaymentSession, Rating } from "~~/types/api";
 
 type AgentDetail = {
-  // ... existing types ...
+  agent: { id: string; name: string; description: string; status?: string; identityVerified?: boolean };
+  pricing?: {
+    pricePerCall: string | number;
+    chainId: number;
+    tokenAddress: string;
+    tokenSymbol?: string;
+    decimals?: number;
+    freeCalls?: number;
+  };
+  rating?: { avg: number; count: number };
 };
 
 // ... types ...

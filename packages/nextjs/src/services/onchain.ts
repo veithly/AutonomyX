@@ -9,6 +9,7 @@ import {
   decodeEventLog,
   http,
   parseUnits,
+  zeroHash,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
@@ -270,7 +271,7 @@ export const onchainService = {
         /* ignore */
       }
     }
-    return { chainId: receipt.chainId ?? getChainId(), contract, tokenId, txHash: params.txHash, owner, org };
+    return { chainId: getChainId(), contract, tokenId, txHash: params.txHash, owner, org };
   },
 
   async recordReceipt(params: {

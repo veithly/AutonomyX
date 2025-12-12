@@ -10,8 +10,8 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: process.env.NEXT_PUBLIC_IGNORE_BUILD_ERROR === "true",
   },
   async rewrites() {
-    // Legacy proxy disabled by default because backend已整合进 Next.js App Router。
-    // 若仍需转发到独立后端（如旧版 4000 端口），设置 PROXY_LEGACY_API=true。
+    // Legacy proxy disabled by default because backend is integrated into Next.js App Router.
+    // If you still need to proxy to a standalone backend (e.g., old port 4000), set PROXY_LEGACY_API=true.
     const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
     const enableLegacy = (process.env.PROXY_LEGACY_API || "false").toLowerCase() === "true";
 
@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
       ];
     }
 
-    // 默认不做 rewrite，直接命中 Next.js /api 路由
+    // Default: no rewrite, directly use Next.js /api routes
     return [];
   },
   webpack: config => {

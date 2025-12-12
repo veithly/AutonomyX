@@ -22,7 +22,7 @@ export default function ConsoleDashboard() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [analytics, setAnalytics] = useState<AnalyticsOverview | null>(null);
-  const [range, setRange] = useState<"7d" | "30d">("7d");
+  const range: "7d" | "30d" = "7d";
 
   useEffect(() => {
     // clear stale errors when auth state changes
@@ -113,12 +113,19 @@ export default function ConsoleDashboard() {
       <div className="grid md:grid-cols-4 gap-6">
         <StatTile
           label="Total Revenue"
-          value={loading ? "..." : `$${Number.parseFloat((billing?.totalRevenue as any) ?? 0).toFixed(2)}`}
+          value={
+            loading
+              ? "..."
+              : `$${Number.parseFloat((billing?.metrics?.totalRevenue as any) ?? 0).toFixed(2)}`
+          }
           dark
         />
         <StatTile label="Active Agents" value={loading ? "..." : agents.length} />
-        <StatTile label="Total Invocations" value={loading ? "..." : analytics?.totalInvocations || 0} />
-        <StatTile label="Avg. Latency" value={loading ? "..." : `${analytics?.avgLatencyMs || 0}ms`} />
+        <StatTile label="Total Invocations" value={loading ? "..." : analytics?.totalCalls || 0} />
+        <StatTile
+          label="P99 Latency"
+          value={loading ? "..." : (analytics?.p99LatencyMs ? `${analytics.p99LatencyMs}ms` : "N/A")}
+        />
       </div>
 
       <div className="grid md:grid-cols-3 gap-8">
@@ -144,7 +151,7 @@ export default function ConsoleDashboard() {
           ) : agents.length === 0 ? (
             <PixelCard className="p-8 text-center border-dashed bg-[var(--px-soft)]">
               <p className="text-neutral-600 dark:text-neutral-400 font-medium mb-4">
-                You haven't created any agents yet.
+                You haven&apos;t created any agents yet.
               </p>
               <Link href="/console/agents/new">
                 <PixelButton variant="secondary">Create your first Agent</PixelButton>

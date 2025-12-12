@@ -91,6 +91,55 @@ async function ensureBalance(ownerType: string, ownerId: string, tokenAddress: s
   return balance;
 }
 
+// Ensure the user is attached to at least one organization. If none exist, create a default
+// org and membership for the user (OWNER role).
+async function provisionDefaultOrg(userId: string) {
+  let user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    user = await prisma.user.create({ data: { id: userId } });
+  }
+  const seed = user?.walletAddress || user?.email || userId;
+  const org = await prisma.organization.create({ data: { name: `Org-${seed.slice(0, 6)}` } });
+  const membership = await prisma.membership.create({ data: { orgId: org.id, userId, role: "OWNER" } });
+  return { org, membership };
+}
+
+// Resolve an org context for the user. If preferredOrgId is provided, we only return a membership
+// when the user actually belongs to that org. When the user belongs to zero orgs, we auto-provision
+// a default org so callers can proceed without a 403.
+async function ensureOrgContext(userId: string, preferredOrgId?: string | null) {
+  const orgId = preferredOrgId ?? undefined;
+
+  if (orgId) {
+    const membership = await prisma.membership.findFirst({ where: { orgId, userId } });
+    if (membership) return { orgId, membership, autoProvisioned: false } as const;
+
+    const hasAny = await prisma.membership.count({ where: { userId } });
+    if (hasAny > 0) return { orgId, membership: null, autoProvisioned: false } as const;
+
+    const provisioned = await provisionDefaultOrg(userId);
+    return { orgId: provisioned.org.id, membership: provisioned.membership, autoProvisioned: true } as const;
+  }
+
+  const existing = await prisma.membership.findFirst({ where: { userId }, include: { org: true } });
+  if (existing) return { orgId: existing.orgId, membership: existing, autoProvisioned: false } as const;
+
+  const provisioned = await provisionDefaultOrg(userId);
+  return { orgId: provisioned.org.id, membership: provisioned.membership, autoProvisioned: true } as const;
+}
+
+// Check whether the auth context is allowed to access an org (super-admin, scoped org, or member).
+async function hasOrgAccess(auth: any, orgId: string) {
+  if (!orgId) return false;
+  if (isSuperAdmin(auth?.userId)) return true;
+  if (auth?.orgId && auth.orgId === orgId) return true;
+  if (auth?.userId) {
+    const membership = await prisma.membership.findFirst({ where: { orgId, userId: auth.userId } });
+    if (membership) return true;
+  }
+  return false;
+}
+
 function scopesAllow(scopes: any, required: string) {
   if (!scopes) return true;
   try {
@@ -162,24 +211,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     }
     if (!user) return error("USER_NOT_FOUND", "User not found", 404);
 
+    const ensured = await ensureOrgContext(user.id, auth.orgId);
     const memberships = await prisma.membership.findMany({ where: { userId: user.id } });
-    const activeOrgId = auth.orgId ?? memberships[0]?.orgId;
     const orgs = await prisma.organization.findMany({ where: { id: { in: memberships.map(m => m.orgId) } } });
-    const activeOrg = activeOrgId ? (orgs.find(o => o.id === activeOrgId) ?? null) : null;
-    // fallback: if no org yet, create one quickly
-    let finalActiveOrg = activeOrg;
-    let finalMemberships = memberships;
-    let finalOrgs = orgs;
-    if (!finalActiveOrg) {
-      const org = await prisma.organization.create({
-        data: { name: `Org-${(user.walletAddress || user.email || "user").slice(0, 6)}` },
-      });
-      const membership = await prisma.membership.create({ data: { orgId: org.id, userId: user.id, role: "OWNER" } });
-      finalActiveOrg = org;
-      finalMemberships = [membership];
-      finalOrgs = [org];
-    }
-    return NextResponse.json({ user, memberships: finalMemberships, activeOrg: finalActiveOrg, orgs: finalOrgs });
+    const activeOrg = ensured.orgId ? (orgs.find(o => o.id === ensured.orgId) ?? null) : (orgs[0] ?? null);
+
+    return NextResponse.json({ user, memberships, activeOrg, orgs });
   }
 
   // /orgs
@@ -227,8 +264,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     const [, agentId] = path.split("/");
     const agent = await prisma.agent.findUnique({ where: { id: agentId } });
     if (!agent) return error("AGENT_NOT_FOUND", "Agent not found", 404);
-    const membership = await prisma.membership.findFirst({ where: { userId: auth.userId, orgId: agent.orgId } });
-    if (!membership) return error("FORBIDDEN", "Not part of organization", 403);
+    const scopedOrgOk = await hasOrgAccess(auth, agent.orgId);
+    if (!scopedOrgOk) return error("FORBIDDEN", "Not part of organization", 403);
     return NextResponse.json({
       identity: {
         chainId: agent.identityChainId,
@@ -246,8 +283,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     const [, agentId] = path.split("/");
     const agent = await prisma.agent.findUnique({ where: { id: agentId }, include: { pricing: true, org: true } });
     if (!agent) return error("AGENT_NOT_FOUND", "Agent not found", 404);
-    const membership = await prisma.membership.findFirst({ where: { userId: auth.userId, orgId: agent.orgId } });
-    if (!membership) return error("FORBIDDEN", "Not part of organization", 403);
+    const scopedOrgOk = await hasOrgAccess(auth, agent.orgId);
+    if (!scopedOrgOk) return error("FORBIDDEN", "Not part of organization", 403);
     const started = Date.now();
     let ok = false;
     let detail: string | undefined;
@@ -287,8 +324,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
       include: { pricing: true, stats: true, org: true },
     });
     if (!agent) return error("AGENT_NOT_FOUND", "Agent not found", 404);
-    const membership = await prisma.membership.findFirst({ where: { userId: auth.userId, orgId: agent.orgId } });
-    if (!membership) return error("FORBIDDEN", "Not part of organization", 403);
+    const scopedOrgOk = await hasOrgAccess(auth, agent.orgId);
+    if (!scopedOrgOk) return error("FORBIDDEN", "Not part of organization", 403);
     const rating = await prisma.rating.aggregate({
       _avg: { score: true },
       _count: { score: true },
@@ -473,14 +510,18 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
   if (path === "billing/summary") {
     const auth = (await requireAuth(req)) || (await requireApiKey(req));
     if (!auth) return error("UNAUTHORIZED", "Unauthorized", 401);
-    const orgId = search.get("orgId") || auth.orgId;
+    let orgId = search.get("orgId") || auth.orgId || undefined;
+    // If user doesn't have access to the requested org, fall back to their token's org
+    if (orgId && !(await hasOrgAccess(auth, orgId))) {
+      orgId = auth.orgId;
+    }
+    // Still validate access to ensure user has at least one valid org
+    if (auth.userId && !orgId) {
+      const ensured = await ensureOrgContext(auth.userId, undefined);
+      orgId = ensured.orgId;
+    }
     if (!orgId) return error("INVALID_ORG", "orgId required", 400);
-    // Allow access if user belongs to org, token already scoped to org, API key scoped to org, or super-admin
-    const membership = auth.userId
-      ? await prisma.membership.findFirst({ where: { orgId, userId: auth.userId } })
-      : null;
-    const apiKeyOrgOk = (auth as any).apiKeyId && auth.orgId === orgId;
-    if (!membership && !apiKeyOrgOk && !isSuperAdmin((auth as any).userId) && auth.orgId !== orgId) {
+    if (!(await hasOrgAccess(auth, orgId))) {
       return error("FORBIDDEN", "Not part of org", 403);
     }
     const balances = await prisma.balance.findMany({ where: { ownerId: orgId, ownerType: "ORG" } });
@@ -589,11 +630,18 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
   if (path === "billing/payouts") {
     const auth = (await requireAuth(req)) || (await requireApiKey(req));
     if (!auth) return error("UNAUTHORIZED", "Unauthorized", 401);
-    const orgId = search.get("orgId") || auth.orgId;
+    let orgId = search.get("orgId") || auth.orgId || undefined;
     const status = search.get("status") || undefined;
+    // If user doesn't have access to the requested org, fall back to their token's org
+    if (orgId && !(await hasOrgAccess(auth, orgId))) {
+      orgId = auth.orgId;
+    }
+    if (auth.userId && !orgId) {
+      const ensured = await ensureOrgContext(auth.userId, undefined);
+      orgId = ensured.orgId;
+    }
     if (!orgId) return error("INVALID_ORG", "orgId required", 400);
-    const membership = await prisma.membership.findFirst({ where: { orgId, userId: auth.userId } });
-    if (!membership) return error("FORBIDDEN", "Not part of org", 403);
+    if (!(await hasOrgAccess(auth, orgId))) return error("FORBIDDEN", "Not part of org", 403);
     const where: any = { orgId };
     if (status) where.status = status;
     const payouts = await prisma.payout.findMany({ where, orderBy: { createdAt: "desc" } });
@@ -787,12 +835,19 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     if (!auth) return error("UNAUTHORIZED", "Unauthorized", 401);
     try {
       const data = body;
-      const membership = auth.userId
-        ? await prisma.membership.findFirst({ where: { orgId: data.orgId, userId: auth.userId } })
-        : null;
-      const scopedOrgOk = auth.orgId && auth.orgId === data.orgId;
-      const apiKeyOrgOk = (auth as any).apiKeyId && auth.orgId === data.orgId;
-      if (!membership && !scopedOrgOk && !apiKeyOrgOk && !isSuperAdmin((auth as any).userId)) {
+      // If user doesn't have access to the requested org, fall back to their token's org
+      if (data.orgId && !(await hasOrgAccess(auth, data.orgId))) {
+        data.orgId = auth.orgId;
+      }
+      // Auto-provision org for new users (or when none exists) to avoid FORBIDDEN.
+      if (auth.userId && !data.orgId) {
+        const ensured = await ensureOrgContext(auth.userId, undefined);
+        data.orgId = ensured.orgId;
+      } else if (auth.orgId && !data.orgId) {
+        data.orgId = auth.orgId;
+      }
+      if (!data.orgId) return error("INVALID_ORG", "orgId required", 400);
+      if (!(await hasOrgAccess(auth, data.orgId))) {
         return error("FORBIDDEN", "Not part of organization", 403);
       }
       const currentUser = await prisma.user.findUnique({ where: { id: auth.userId } });
@@ -867,8 +922,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     const agent = await prisma.agent.findUnique({ where: { id: agentId } });
     if (!agent) return error("AGENT_NOT_FOUND", "Agent not found", 404);
     if (!DISABLE_AUTH) {
-      const membership = await prisma.membership.findFirst({ where: { orgId: agent.orgId, userId: auth.userId } });
-      if (!membership) return error("FORBIDDEN", "Not part of organization", 403);
+      const scopedOrgOk = await hasOrgAccess(auth, agent.orgId);
+      if (!scopedOrgOk) return error("FORBIDDEN", "Not part of organization", 403);
     }
 
     // If client already submitted an on-chain tx, verify & attach
@@ -1282,7 +1337,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
       const inv = await prisma.invocation.findUnique({ where: { id: invocationId } });
       if (!inv || inv.agentId !== agentId) return error("INVALID_INVOCATION", "invocation not found for agent");
     }
-    let onchainTxHash: string | undefined;
     // Try to attach on-chain feedback when invocation and receipt exist
     if (invocationId) {
       const inv = await prisma.invocation.findUnique({
@@ -1291,7 +1345,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
       });
       if (inv?.agent?.identityTokenId && inv.usage?.onchainReceiptTxHash) {
         try {
-          const feedback = await onchainService.recordFeedback({
+          await onchainService.recordFeedback({
             agentId: inv.agent.identityTokenId,
             caller: auth.orgId || auth.userId,
             score,
@@ -1300,7 +1354,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
             comment,
             chainId: inv.usage.chainId,
           });
-          onchainTxHash = feedback.txHash;
         } catch {
           // best-effort
         }
@@ -1323,8 +1376,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
   if (path === "billing/payouts") {
     const auth = (await requireAuth(req)) || (await requireApiKey(req));
     if (!auth) return error("UNAUTHORIZED", "Unauthorized", 401);
-    const { orgId, tokenAddress, chainId, amount, targetAddress } = body;
-    const membership = await prisma.membership.findFirst({ where: { orgId, userId: auth.userId } });
+    let { orgId } = body;
+    const { tokenAddress, chainId, amount, targetAddress } = body;
+    let membership: any = null;
+    if (auth.userId) {
+      const ensured = await ensureOrgContext(auth.userId, orgId);
+      orgId = ensured.orgId;
+      membership = ensured.membership;
+    }
+    if (!orgId) return error("INVALID_ORG", "orgId required");
     if (!membership) return error("FORBIDDEN", "Not part of org", 403);
     const balance = await ensureBalance("ORG", orgId, tokenAddress);
     if (balance.availableAmount.lt(amount)) return error("INSUFFICIENT_BALANCE", "Not enough balance", 400);
@@ -1353,11 +1413,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     const auth = (await requireAuth(req)) || (await requireApiKey(req));
     if (!auth) return error("UNAUTHORIZED", "Unauthorized", 401);
     const key = `ak_${uuid()}`;
-    const { orgId, scopes, expiresAt } = body;
-    if (orgId) {
-      const member = await prisma.membership.findFirst({ where: { orgId, userId: auth.userId } });
-      if (!member) return error("FORBIDDEN", "Not part of org", 403);
+    let { orgId } = body;
+    const { scopes, expiresAt } = body;
+    let membership: any = null;
+    if (auth.userId) {
+      const ensured = await ensureOrgContext(auth.userId, orgId ?? auth.orgId);
+      orgId = ensured.orgId ?? orgId ?? auth.orgId;
+      membership = ensured.membership;
     }
+    if (body.orgId && !membership) return error("FORBIDDEN", "Not part of org", 403);
     const apiKey = await prisma.apiKey.create({
       data: {
         key,
@@ -1387,10 +1451,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
   if (path === "webhooks") {
     const auth = await requireAuth(req);
     if (!auth) return error("UNAUTHORIZED", "Unauthorized", 401);
-    const { orgId, url, events, secret } = body;
+    let { orgId } = body;
+    const { url, events, secret } = body;
+    const ensured = await ensureOrgContext(auth.userId, orgId);
+    orgId = ensured.orgId;
     if (!orgId || !url || !events || !secret) return error("INVALID_BODY", "orgId/url/events/secret required");
-    const member = await prisma.membership.findFirst({ where: { orgId, userId: auth.userId } });
-    if (!member) return error("FORBIDDEN", "Not part of org", 403);
+    if (!ensured.membership) return error("FORBIDDEN", "Not part of org", 403);
     const webhook = await prisma.webhookEndpoint.create({
       data: { orgId, url, events: events as any, secret },
     });
@@ -1422,8 +1488,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ sl
     const payoutId = path.split("/")[2];
     const payout = await prisma.payout.findUnique({ where: { id: payoutId } });
     if (!payout) return error("NOT_FOUND", "Payout not found", 404);
-    const membership = await prisma.membership.findFirst({ where: { userId: auth.userId, orgId: payout.orgId } });
-    if (!membership) return error("FORBIDDEN", "Not part of organization", 403);
+    const scopedOrgOk = await hasOrgAccess(auth, payout.orgId);
+    if (!scopedOrgOk) return error("FORBIDDEN", "Not part of organization", 403);
     const nextStatus: string = body.status;
     const txHash: string | undefined = body.txHash;
     const allowed = ["PROCESSING", "SENT", "FAILED", "CANCELED"];
@@ -1466,8 +1532,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ sl
     const agentId = path.split("/")[1];
     const agent = await prisma.agent.findUnique({ where: { id: agentId }, include: { pricing: true } });
     if (!agent) return error("AGENT_NOT_FOUND", "Agent not found", 404);
-    const membership = await prisma.membership.findFirst({ where: { userId: auth.userId, orgId: agent.orgId } });
-    if (!membership) return error("FORBIDDEN", "Not part of organization", 403);
+    const scopedOrgOk = await hasOrgAccess(auth, agent.orgId);
+    if (!scopedOrgOk) return error("FORBIDDEN", "Not part of organization", 403);
     const { pricing, ...rest } = body;
     const updatedAgent = await prisma.agent.update({ where: { id: agent.id }, data: rest });
     let updatedPricing = agent.pricing;
@@ -1551,8 +1617,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ s
     const agentId = path.split("/")[1];
     const agent = await prisma.agent.findUnique({ where: { id: agentId } });
     if (!agent) return error("AGENT_NOT_FOUND", "Agent not found", 404);
-    const membership = await prisma.membership.findFirst({ where: { userId: auth.userId, orgId: agent.orgId } });
-    if (!membership) return error("FORBIDDEN", "Not part of organization", 403);
+    const scopedOrgOk = await hasOrgAccess(auth, agent.orgId);
+    if (!scopedOrgOk) return error("FORBIDDEN", "Not part of organization", 403);
     await deleteAgentCascade(agentId);
     return NextResponse.json({ ok: true, agentId });
   }

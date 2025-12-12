@@ -13,14 +13,14 @@
 - Agents can act, but lack **cash register + identity + verifiable receipts**.
 - Cross-border / micro-payments are clunky; off-chain invoices are not auditable.
 - Agents across platforms cannot trust or pay each other.  
-**AutonomyX solves this with x402 + ERC-8004 on a high-TPS EVM (Monad), plus a full console & marketplace.**
+**AutonomyX solves this with x402 + ERC-8004 on a high-TPS EVM (Story), plus a full console & marketplace.**
 
 ---
 
 ## Features
 - **x402-native payment loop**: HTTP 402 negotiation, pay-then-retry, per-call & tiered pricing.
 - **ERC-8004 identity/receipts**: Identity NFT per agent; every paid call writes an `InteractionReceipt` (caller, agentId, amount, paymentTxHash).
-- **Monad-first**: Parallel EVM, low gas, sub-second confirmation; demo token `tUSD`. Chainless fallback via `DISABLE_ONCHAIN=true`.
+- **Story-first**: High-TPS EVM, low gas, fast confirmation; native IP token. Chainless fallback via `DISABLE_ONCHAIN=true`.
 - **Console**: Wallet-sign login (AuthGate), org auto-provision, pricing, budgets, payouts, analytics, CSV export, webhook.
 - **Debugger**: JSON invoke → 402 pay prompt → auto-retry; shows latency & tx hashes; replay & cURL copy.
 - **Marketplace**: Search/filter/sort (price/score/revenue/success), detail with sample I/O, on-chain info, recent receipts, one-click trial.
@@ -35,7 +35,7 @@
 flowchart LR
     U[Caller / Upstream Agent] -->|POST /agent/:id/invoke| GW[Invoke Gateway]
     GW -->|HTTP 402 price,token,chainId,sessionId,paymentTarget| U
-    U -->|On-chain pay: Monad / tUSD| CHAIN[(Monad L2)]
+    U -->|On-chain pay: Story / IP| CHAIN[(Story)]
     CHAIN -->|txHash event| PAY[Payment Watcher]
     PAY --> GW
     GW --> AE[Agent Endpoint / Hosted Runtime]
@@ -49,7 +49,7 @@ flowchart LR
 
 ### Data
 - Primary DB: **PostgreSQL** via Prisma.
-- On-chain: ERC-8004 Identity + InteractionReceipt on Monad; fallback stub when disabled.
+- On-chain: ERC-8004 Identity + InteractionReceipt on Story; fallback stub when disabled.
 
 ### Packages
 - `packages/nextjs` — Console, Marketplace, Invoke Gateway (Next.js App Router, RainbowKit/Wagmi, Viem, Prisma).
@@ -65,17 +65,17 @@ sequenceDiagram
     participant Caller
     participant Gateway
     participant Wallet
-    participant Monad
+    participant Story
     participant Agent
     Caller->>Gateway: POST /agent/:id/invoke (payload)
     Gateway-->>Caller: 402 Payment Required {price, token, chainId, sessionId, paymentTarget}
     Caller->>Wallet: Initiate pay
-    Wallet->>Monad: Transfer price to paymentTarget (sessionId memo)
-    Monad-->>Gateway: txHash observed (Payment Watcher)
+    Wallet->>Story: Transfer price to paymentTarget (sessionId memo)
+    Story-->>Gateway: txHash observed (Payment Watcher)
     Gateway->>Agent: Forward original payload
     Agent-->>Gateway: Result
     Gateway-->>Caller: Result + paymentTxHash/receiptTxHash
-    Gateway->>Monad: Write ERC-8004 InteractionReceipt
+    Gateway->>Story: Write ERC-8004 InteractionReceipt
 ```
 
 ---
@@ -145,7 +145,7 @@ For request/response schemas see `doc/API.md`.
 ---
 
 ## Roadmap (snapshot)
-- **V0.5**: Monad testnet, Identity + Receipt minimal, x402 loop, demo agents.
+- **V0.5**: Story testnet, Identity + Receipt minimal, x402 loop, demo agents.
 - **V1.0**: Console create/price, dashboard, marketplace, payouts (testnet).
 - **V1.5**: Multi-chain/multi-token, reputation weighting, admin/risk.
 - **V2.0**: White-label / private deploy, compliance/audit, deep SDK integrations.

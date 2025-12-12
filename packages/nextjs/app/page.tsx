@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { MatrixRain } from "~~/components/ui/MatrixRain";
 import { PaymentRequired } from "~~/components/PaymentRequired";
 import { Stickers } from "~~/components/ui/Stickers";
-import { PixelBadge, PixelButton, PixelCard, PixelDivider } from "~~/components/ui/pixel";
+import { PixelBadge, PixelButton, PixelCard } from "~~/components/ui/pixel";
 
 const heroItems = [
   { title: "Agent Identity", text: "ERC-8004 compatible on-chain identity & reputation." },
@@ -44,16 +45,17 @@ export default function Home() {
   const [demoPaid, setDemoPaid] = useState<string | null>(null);
   const demoSession = {
     id: "demo",
-    chainId: 10143,
-    tokenAddress: "0x534b2f3A21130d7a60830c2Df862319e593943A3",
-    tokenSymbol: "USDC",
+    chainId: 1315, // Story Aeneid Testnet
+    tokenAddress: "0x9B1C162Da3c6Cf58bdaa6d9a6d6ff169c327692f", // TestUSDC on Story
+    tokenSymbol: "tUSDC",
     decimals: 6,
     price: "0.10",
-    paymentTargetAddress: "0xVault00000000000000000000000000000000",
+    paymentTargetAddress: "0x28B4ADF3633362865f121E3F3D74B68372C55116", // x402 receiver
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[var(--px-white)] font-sans">
+    <div className="flex flex-col min-h-screen font-sans relative">
+      <MatrixRain />
       {/* Hero Section */}
       <section className="relative border-b-2 border-[var(--px-outline)] overflow-hidden grid-hero py-20 md:py-32 px-6">
         {/* Decorative elements */}
@@ -109,7 +111,7 @@ export default function Home() {
             <div className="flex items-center gap-4 text-sm font-bold uppercase tracking-wide text-[var(--px-black)]">
               <span className="flex items-center gap-2">
                 <div className="w-3 h-3 bg-green-500 border border-[var(--px-outline)] animate-pulse"></div>
-                Live on Monad Testnet
+                Live on Story Testnet
               </span>
               <span className="text-neutral-400">|</span>
               <span>Audit Ready</span>
@@ -187,7 +189,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="product" className="section-max px-6 py-24 border-b-2 border-[var(--px-outline)]">
+      <section id="product" className="section-max px-6 py-24 border-b-2 border-[var(--px-outline)] relative z-10 bg-[var(--px-white)]">
         <div className="flex flex-col gap-6 mb-16 text-center items-center text-[var(--px-black)]">
           <PixelBadge className="scale-125">FEATURES</PixelBadge>
           <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter font-pixel">
@@ -199,7 +201,7 @@ export default function Home() {
         </div>
 
         <div className="grid md:grid-cols-3 gap-8">
-          {scenarios.map((s, i) => (
+          {scenarios.map(s => (
             <div key={s.title} className="h-full">
               <PixelCard className="p-8 h-full flex flex-col hover-lift text-[var(--px-black)]">
                 <div className="mb-6">{s.icon}</div>

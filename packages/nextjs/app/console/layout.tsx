@@ -68,7 +68,7 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
         <div className="mt-auto pt-6 border-t-2 border-[var(--px-outline)] border-dashed">
           <div className="text-xs font-mono text-neutral-500 dark:text-neutral-400">
             <span className="font-pixel">BUILD v0.1.2</span> <br />
-            Monad Testnet
+            ERC-8004 · X402
           </div>
         </div>
       </aside>

@@ -14,23 +14,23 @@ export type ScaffoldConfig = BaseConfig;
 
 export const DEFAULT_ALCHEMY_API_KEY = "cR4WnXePioePZ5fFrnSiR";
 
-// Monad testnet
-export const monadTestnet = defineChain({
-  id: 10143,
-  name: "Monad Testnet",
-  nativeCurrency: { name: "Monad", symbol: "MON", decimals: 18 },
+// Story Aeneid testnet
+export const storyAeneid = defineChain({
+  id: 1315,
+  name: "Story Aeneid Testnet",
+  nativeCurrency: { name: "IP", symbol: "IP", decimals: 18 },
   rpcUrls: {
-    default: { http: [process.env.RPC_URL || "https://testnet-rpc.monad.xyz"] },
-    public: { http: [process.env.RPC_URL || "https://testnet-rpc.monad.xyz"] },
+    default: { http: [process.env.RPC_URL || "https://aeneid.storyrpc.io"] },
+    public: { http: [process.env.RPC_URL || "https://aeneid.storyrpc.io"] },
   },
   blockExplorers: {
-    default: { name: "Monad Explorer", url: "https://testnet.monadexplorer.com" },
+    default: { name: "Story Explorer", url: "https://aeneid.storyscan.xyz" },
   },
 });
 
 const scaffoldConfig = {
   // The networks on which your DApp is live
-  targetNetworks: [monadTestnet],
+  targetNetworks: [storyAeneid],
   // The interval at which your front-end polls the RPC servers for new data (it has no effect if you only target the local network (default is 4000))
   pollingInterval: 15000,
   // This is ours Alchemy's default API key.
@@ -41,7 +41,7 @@ const scaffoldConfig = {
   // If you want to use a different RPC for a specific network, you can add it here.
   // The key is the chain ID, and the value is the HTTP RPC URL
   rpcOverrides: {
-    [monadTestnet.id]: process.env.RPC_URL || "https://testnet-rpc.monad.xyz",
+    [storyAeneid.id]: process.env.RPC_URL || "https://aeneid.storyrpc.io",
   },
   // This is ours WalletConnect's default project ID.
   // You can get your own at https://cloud.walletconnect.com

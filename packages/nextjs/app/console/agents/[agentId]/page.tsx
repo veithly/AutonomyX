@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAccount } from "wagmi";
+import { ReputationScore } from "~~/components/reputation";
 import { PixelModal } from "~~/components/ui/PixelModal";
 import { PixelBadge, PixelButton, PixelCard, PixelDivider, PixelField } from "~~/components/ui/pixel";
 import { deleteAgent, getAgent, mintIdentity, updateAgent } from "~~/services/api/agents";
+import { listRatings } from "~~/services/api/ratings";
 import { mintIdentityWithWallet } from "~~/services/web3/identity";
-import { Agent, AgentPricing, AgentStats } from "~~/types/api";
+import { Agent, AgentPricing, AgentStats, Rating } from "~~/types/api";
 
 export default function AgentDetailDevPage() {
   const { agentId } = useParams<{ agentId: string }>();
@@ -24,6 +26,9 @@ export default function AgentDetailDevPage() {
   const [success, setSuccess] = useState<string | undefined>();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [mintingId, setMintingId] = useState(false);
+  const [ratingAvg, setRatingAvg] = useState<number | undefined>();
+  const [ratingCount, setRatingCount] = useState<number | undefined>();
+  const [ratings, setRatings] = useState<Rating[]>([]);
   const { address } = useAccount();
 
   const load = async () => {
@@ -33,6 +38,18 @@ export default function AgentDetailDevPage() {
       setAgent(res.agent);
       setPricing(res.pricing || null);
       setStats(res.stats || null);
+      // Load ratings
+      try {
+        const ratingsRes = await listRatings(agentId, 5);
+        setRatings(ratingsRes.ratings || []);
+        if (ratingsRes.ratings?.length) {
+          const avg = ratingsRes.ratings.reduce((s, r) => s + r.score, 0) / ratingsRes.ratings.length;
+          setRatingAvg(avg);
+          setRatingCount(ratingsRes.ratings.length);
+        }
+      } catch {
+        // Ratings are optional
+      }
     } catch (err: any) {
       setError(err?.message || "Failed to load agent");
     } finally {
@@ -42,6 +59,7 @@ export default function AgentDetailDevPage() {
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agentId]);
 
   const save = async () => {
@@ -84,22 +102,34 @@ export default function AgentDetailDevPage() {
   };
 
   return (
-    <div className="p-6 flex flex-col gap-4">
-      <div className="flex items-center justify-between">
+    <div className="max-w-6xl mx-auto px-6 py-8 flex flex-col gap-6">
+      <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <PixelBadge>Agent</PixelBadge>
-          <h1 className="text-2xl font-bold">Agent configuration</h1>
+          <PixelBadge className="!bg-black !text-white font-pixel text-[10px]">Agent Console</PixelBadge>
+          <h1 className="text-3xl font-bold mt-2 font-pixel">{agent?.name || "Agent Configuration"}</h1>
+          <p className="text-sm text-neutral-600 font-mono mt-1">Manage endpoint, pricing, and identity settings.</p>
         </div>
-        <Link href={`/marketplace/${agentId}`} className="underline">
-          View public page
+        <Link href={`/marketplace/${agentId}`}>
+          <PixelButton variant="secondary" className="text-xs">
+            View Public Page →
+          </PixelButton>
         </Link>
       </div>
-      {loading && <div className="text-sm">Loading...</div>}
-      {error && <div className="text-sm text-red-600">{error}</div>}
-      {success && <div className="text-sm text-green-600">{success}</div>}
+
+      {loading && <div className="text-sm font-pixel animate-pulse">Loading agent details...</div>}
+      {error && (
+        <div className="bg-red-50 border-2 border-red-500 text-red-700 p-4 font-bold shadow-[4px_4px_0px_#ef4444]">
+          {error}
+        </div>
+      )}
+      {success && (
+        <div className="bg-green-50 border-2 border-green-500 text-green-700 p-4 font-bold shadow-[4px_4px_0px_#22c55e]">
+          {success}
+        </div>
+      )}
 
       {agent && (
-        <PixelCard className="p-4 grid md:grid-cols-2 gap-4">
+        <PixelCard className="p-6 grid lg:grid-cols-2 gap-8">
           <div className="flex flex-col gap-3">
             <PixelField label="Name">
               <input className="pixel-input" value={agent.name} disabled />
@@ -203,25 +233,50 @@ export default function AgentDetailDevPage() {
               <PixelDivider />
               <div className="text-sm">Calls 7d: {stats?.calls7d ?? 0}</div>
               <div className="text-sm">Revenue 7d: {stats?.revenue7d ?? "0"} USDC</div>
+              <PixelDivider />
+              <div className="space-y-2">
+                <div className="text-sm font-semibold">Reputation & Ratings</div>
+                <div className="flex items-center gap-2">
+                  <ReputationScore score={ratingAvg} count={ratingCount} size="md" showCount={true} />
+                </div>
+                {ratings.length > 0 && (
+                  <div className="space-y-1 mt-2 max-h-[150px] overflow-y-auto">
+                    {ratings.map(r => (
+                      <div key={r.id} className="text-xs border border-neutral-200 p-2 bg-neutral-50">
+                        <div className="flex items-center gap-2">
+                          <ReputationScore score={r.score} size="sm" showCount={false} />
+                          <span className="text-neutral-500">{new Date(r.createdAt).toLocaleDateString()}</span>
+                        </div>
+                        {r.comment && <div className="mt-1 text-neutral-700">{r.comment}</div>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {ratings.length === 0 && <div className="text-xs text-neutral-500">No ratings yet</div>}
+              </div>
             </div>
           )}
         </PixelCard>
       )}
 
-      <div className="flex gap-3">
-        <PixelButton onClick={save} disabled={saving || loading}>
-          {saving ? "Saving..." : "Save changes"}
+      <div className="flex gap-4 flex-wrap">
+        <PixelButton
+          onClick={save}
+          disabled={saving || loading}
+          className="shadow-[4px_4px_0px_#000] font-pixel text-xs"
+        >
+          {saving ? "Saving..." : "Save Changes"}
         </PixelButton>
-        <PixelButton variant="secondary" onClick={() => load()}>
+        <PixelButton variant="secondary" onClick={() => load()} className="font-pixel text-xs">
           Refresh
         </PixelButton>
         <PixelButton
           variant="ghost"
-          className="text-red-600 border-red-600 hover:bg-red-50"
+          className="text-red-600 border-red-600 hover:bg-red-50 font-pixel text-xs ml-auto"
           onClick={() => setShowDeleteModal(true)}
           disabled={deleting || loading}
         >
-          {deleting ? "Deleting..." : "Delete agent"}
+          {deleting ? "Deleting..." : "Delete Agent"}
         </PixelButton>
       </div>
 

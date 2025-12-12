@@ -42,7 +42,7 @@ export function PixelTable<T extends { id: string | number }>({
               </td>
             </tr>
           ) : (
-            data.map((item, i) => (
+            data.map(item => (
               <tr
                 key={item.id}
                 className="border-b border-black last:border-0 hover:bg-neutral-100 transition-colors group"
@@ -60,3 +60,11 @@ export function PixelTable<T extends { id: string | number }>({
     </div>
   );
 }
+
+
+
+
+
+
+
+

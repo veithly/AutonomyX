@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAccount } from "wagmi";
+import { ReputationScore } from "~~/components/reputation";
 import { PixelModal } from "~~/components/ui/PixelModal";
 import { PixelTable } from "~~/components/ui/PixelTable";
 import { Stickers } from "~~/components/ui/Stickers";
@@ -38,6 +39,7 @@ export default function AgentsListPage() {
 
   useEffect(() => {
     loadAgents();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeOrg]);
 
   const handleDeleteClick = (id: string) => {
@@ -88,7 +90,7 @@ export default function AgentsListPage() {
 
       <div className="animate-rise delay-100">
         <PixelTable
-          data={agents}
+          data={agents.map(a => ({ ...a, id: (a as any).agent?.id ?? (a as any).id ?? "" }))}
           emptyMessage="No agents found. Create one to get started."
           columns={[
             {
@@ -112,11 +114,7 @@ export default function AgentsListPage() {
               accessor: item => {
                 const ratingAvg = (item as any).ratingAvg ?? 0;
                 const ratingCount = (item as any).ratingCount ?? 0;
-                return (
-                  <span className="font-mono text-xs">
-                    {ratingAvg.toFixed(1)} ⭐ ({ratingCount})
-                  </span>
-                );
+                return <ReputationScore score={ratingAvg} count={ratingCount} size="sm" showCount={true} />;
               },
             },
             {
@@ -144,7 +142,7 @@ export default function AgentsListPage() {
             {
               header: "Price",
               accessor: item => (
-                <span className="font-mono text-xs bg-neutral-100 px-1 border border-black">
+                <span className="font-mono text-xs whitespace-nowrap">
                   {item.pricing?.pricePerCall ?? "-"} {item.pricing?.tokenSymbol || "USDC"}
                 </span>
               ),

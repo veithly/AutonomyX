@@ -90,6 +90,10 @@ export const NETWORKS_EXTRA_DATA: Record<string, ChainAttributes> = {
   [chains.celoSepolia.id]: {
     color: "#476520",
   },
+  // Story Aeneid testnet
+  [1315]: {
+    color: "#6366F1",
+  },
 };
 
 /**

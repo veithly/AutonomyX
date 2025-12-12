@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { MatrixRain } from "~~/components/ui/MatrixRain";
+import { ReputationScore } from "~~/components/reputation";
 import { Stickers } from "~~/components/ui/Stickers";
 import { PixelBadge, PixelButton, PixelCard, PixelDivider } from "~~/components/ui/pixel";
 import { listPublicAgents } from "~~/services/api/agents";
@@ -54,7 +56,8 @@ export default function MarketplacePage() {
   const filtered = useMemo(() => agents, [agents]);
 
   return (
-    <div className="section-max px-6 py-12 flex flex-col gap-10 min-h-screen bg-[url('/grid-pattern.svg')]">
+    <div className="section-max px-6 py-12 flex flex-col gap-10 min-h-screen relative">
+      <MatrixRain />
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 animate-rise">
         <div className="relative">
           <div className="absolute -left-10 top-0 hidden md:block animate-pixel-bounce">
@@ -82,12 +85,13 @@ export default function MarketplacePage() {
         <div className="flex flex-col md:flex-row gap-4">
           <div className="relative flex-1">
             <input
-              className="pixel-input w-full text-lg pl-10 border-2 shadow-[4px_4px_0px_#000]"
+              className="pixel-input w-full text-lg border-2 shadow-[4px_4px_0px_#000]"
+              style={{ paddingLeft: "3rem" }}
               placeholder="Search agents (e.g. contract audit, data fetch)..."
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
-            <div className="absolute left-3 top-1/2 transform -translate-y-1/2 opacity-50">
+            <div className="absolute left-4 top-1/2 transform -translate-y-1/2 opacity-50 pointer-events-none">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M10 18a8 8 0 100-16 8 8 0 000 16zm-7-8a7 7 0 1114 0 7 7 0 01-14 0z" />
                 <path d="M21 21l-6-6" stroke="currentColor" strokeWidth="4" strokeLinecap="square" />
@@ -185,7 +189,7 @@ export default function MarketplacePage() {
                 </div>
 
                 <p className="text-neutral-600 font-medium line-clamp-3 mb-6 flex-1 border-l-2 border-neutral-200 pl-3 italic">
-                  "{item.agent.description}"
+                  &ldquo;{item.agent.description}&rdquo;
                 </p>
 
                 <div className="mt-auto pt-4 border-t-2 border-black border-dashed grid grid-cols-2 gap-4 text-xs font-bold uppercase tracking-wide text-neutral-500">
@@ -205,9 +209,13 @@ export default function MarketplacePage() {
                   </div>
                   <div className="flex flex-col text-right">
                     <span className="font-pixel text-[10px]">Rating</span>
-                    <span className="text-black flex items-center justify-end gap-1">
-                      {item.ratingAvg ? item.ratingAvg.toFixed(1) : "-"} <Stickers.Star size={10} />
-                    </span>
+                    <ReputationScore
+                      score={item.ratingAvg}
+                      count={item.ratingCount}
+                      size="sm"
+                      showCount={true}
+                      className="justify-end"
+                    />
                   </div>
                 </div>
               </PixelCard>

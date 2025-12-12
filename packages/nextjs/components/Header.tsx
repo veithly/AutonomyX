@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SwitchTheme } from "~~/components/SwitchTheme";
 import { RainbowKitCustomConnectButton } from "~~/components/scaffold-eth";
-import { Stickers } from "~~/components/ui/Stickers";
 import { PixelBadge, PixelButton } from "~~/components/ui/pixel";
 import { useTargetNetwork } from "~~/hooks/scaffold-eth";
 

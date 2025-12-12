@@ -9,9 +9,6 @@ import { getMetadata } from "~~/utils/scaffold-eth/getMetadata";
 export const metadata = getMetadata({
   title: "AutonomyX | Payment & Identity for AI Agents",
   description: "x402 + ERC-8004 powered console, marketplace, and billing for AI agents.",
-  icons: {
-    icon: "/logo-1024.svg",
-  },
 });
 
 const pressStart2P = Press_Start_2P({

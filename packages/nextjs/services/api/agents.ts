@@ -61,6 +61,7 @@ export type InvokeRequest = {
   agentId: string;
   payload: any;
   sessionId?: string;
+  paymentTxHash?: string;
   callerContext?: {
     type: "USER" | "ORG" | "AGENT";
     id: string;

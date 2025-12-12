@@ -94,6 +94,15 @@ const config: HardhatUserConfig = {
         return Math.floor(gwei * 1e9);
       })(),
     },
+    storyAeneid: {
+      url: runtimeRpcUrl || "https://aeneid.storyrpc.io",
+      accounts: sharedAccounts,
+      chainId: 1315,
+      gasPrice: (() => {
+        const gwei = process.env.GAS_PRICE_GWEI ? parseFloat(process.env.GAS_PRICE_GWEI) : 1;
+        return Math.floor(gwei * 1e9);
+      })(),
+    },
   },
   // Configuration for harhdat-verify plugin
   etherscan: {

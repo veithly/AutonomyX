@@ -23,9 +23,9 @@ export default function NewAgentPage() {
   const [price, setPrice] = useState("0.10");
   const defaultFree = Number(process.env.NEXT_PUBLIC_FREE_CALLS_DEFAULT || process.env.FREE_CALLS_DEFAULT || 1);
   const [freeCalls, setFreeCalls] = useState(isNaN(defaultFree) ? 1 : defaultFree);
-  const [chainId, setChainId] = useState(10143);
-  const [tokenAddress, setTokenAddress] = useState("0x534b2f3A21130d7a60830c2Df862319e593943A3");
-  const [tokenSymbol, setTokenSymbol] = useState("USDC");
+  const [chainId, setChainId] = useState(1315); // Story Aeneid Testnet
+  const [tokenAddress, setTokenAddress] = useState("0x9B1C162Da3c6Cf58bdaa6d9a6d6ff169c327692f"); // TestUSDC on Story
+  const [tokenSymbol, setTokenSymbol] = useState("tUSDC");
   const [decimals, setDecimals] = useState(6);
   const [publish, setPublish] = useState(true);
   const [loading, setLoading] = useState(false);

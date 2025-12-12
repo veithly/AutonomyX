@@ -21,6 +21,17 @@ type AuthState = {
   clear: () => void;
 };
 
+// Helper to validate activeOrg is in the orgs list
+function getValidActiveOrg(activeOrg: Organization | undefined, orgs: Organization[]): Organization | undefined {
+  if (!orgs.length) return undefined;
+  // If activeOrg is provided and exists in orgs list, use it
+  if (activeOrg && orgs.some(o => o.id === activeOrg.id)) {
+    return activeOrg;
+  }
+  // Otherwise fall back to first org
+  return orgs[0];
+}
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
@@ -30,8 +41,11 @@ export const useAuthStore = create<AuthState>()(
       orgs: [],
       memberships: [],
       activeOrg: undefined,
-      setSession: ({ user, accessToken, refreshToken, orgs = [], memberships = [], activeOrg }) =>
-        set({ user, accessToken, refreshToken, orgs, memberships, activeOrg: activeOrg || orgs[0] }),
+      setSession: ({ user, accessToken, refreshToken, orgs = [], memberships = [], activeOrg }) => {
+        // Always validate activeOrg against the orgs list to prevent stale org IDs
+        const validActiveOrg = getValidActiveOrg(activeOrg, orgs);
+        set({ user, accessToken, refreshToken, orgs, memberships, activeOrg: validActiveOrg });
+      },
       setActiveOrg: orgId => {
         const org = get().orgs.find(o => o.id === orgId);
         if (org) set({ activeOrg: org });
@@ -56,6 +70,15 @@ export const useAuthStore = create<AuthState>()(
         memberships: state.memberships,
         activeOrg: state.activeOrg,
       }),
+      // Validate activeOrg on rehydration from localStorage
+      onRehydrateStorage: () => state => {
+        if (state) {
+          const validActiveOrg = getValidActiveOrg(state.activeOrg, state.orgs);
+          if (validActiveOrg?.id !== state.activeOrg?.id) {
+            state.activeOrg = validActiveOrg;
+          }
+        }
+      },
     },
   ),
 );

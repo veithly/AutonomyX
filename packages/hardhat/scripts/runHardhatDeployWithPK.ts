@@ -33,7 +33,7 @@ async function main() {
     return;
   }
 
-  const pass = await password({ message: "Enter password to decrypt private key:" });
+  const pass = await password({ message: "Enter password to decrypt private key (press Enter for empty password):" });
 
   try {
     const wallet = await Wallet.fromEncryptedJson(encryptedKey, pass);
@@ -51,6 +51,7 @@ async function main() {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
   } catch (e) {
     console.error("Failed to decrypt private key. Wrong password?");
+    console.log("Tip: If using empty password, ensure the account was generated with an empty password.");
     process.exit(1);
   }
 }

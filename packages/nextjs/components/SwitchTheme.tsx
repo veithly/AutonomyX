@@ -30,7 +30,6 @@ export const SwitchTheme = ({ className }: { className?: string }) => {
       variant="secondary"
       className={`!p-2 flex items-center justify-center w-9 h-9 ${className}`}
       onClick={handleToggle}
-      title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
     >
       {isDarkMode ? <SunIcon className="h-5 w-5" /> : <MoonIcon className="h-5 w-5" />}
     </PixelButton>

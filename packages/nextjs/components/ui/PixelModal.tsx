@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Stickers } from "./Stickers";
-import { PixelButton, PixelCard } from "./pixel";
+import { PixelCard } from "./pixel";
 import { createPortal } from "react-dom";
 
 interface PixelModalProps {
